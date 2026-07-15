@@ -1,0 +1,17 @@
+[package]
+name = "fsn-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "fsn"
+path = "src/main.rs"
+
+[dependencies]
+fsn-core.workspace = true
+fsn-layout.workspace = true
+bevy.workspace = true
+bevy_egui.workspace = true
+ron.workspace = true
+serde.workspace = true

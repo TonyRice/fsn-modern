@@ -1,0 +1,12 @@
+[package]
+name = "fsn-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+jwalk.workspace = true
+crossbeam-channel.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

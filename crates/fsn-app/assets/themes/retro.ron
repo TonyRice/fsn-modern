@@ -1,0 +1,25 @@
+// Retro theme — 1993 SGI fsn homage. Flat unlit materials, teal void,
+// saturated primary block colors.
+ThemeData(
+    name: "Retro SGI",
+    clear:    (0.02, 0.10, 0.12),
+    ground:   (0.03, 0.16, 0.18),
+    platform: (0.10, 0.34, 0.38),
+    subdir:   (0.12, 0.44, 0.48),
+    walkway:  (0.20, 0.55, 0.58),
+    dim:      (0.14, 0.34, 0.36),
+    categories: Categories(
+        code:    (0.20, 0.60, 1.00),
+        image:   (1.00, 0.45, 0.10),
+        doc:     (0.20, 0.90, 0.35),
+        archive: (1.00, 0.85, 0.15),
+        media:   (0.90, 0.25, 0.70),
+        other:   (0.75, 0.78, 0.80),
+    ),
+    unlit: true,
+    metallic: 0.0,
+    roughness: 1.0,
+    ambient: (1.0, 1.0, 1.0),
+    ambient_brightness: 400.0,
+    sun_illuminance: 6000.0,
+)

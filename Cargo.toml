@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = ["crates/fsn-core", "crates/fsn-layout", "crates/fsn-app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+authors = ["Tony Rice <tony@tonyrice.me>"]
+repository = "https://github.com/tonyrice/fsn-modern"
+
+[workspace.dependencies]
+fsn-core = { path = "crates/fsn-core" }
+fsn-layout = { path = "crates/fsn-layout" }
+bevy = "0.19"
+jwalk = "0.8"
+crossbeam-channel = "0.5"
+ron = "0.8"
+serde = { version = "1", features = ["derive"] }
+bevy_egui = "0.41"
+
+# Bevy iterates painfully slowly in a pure debug build because its own crates
+# run unoptimized. Optimize dependencies (incl. Bevy) while keeping our own
+# crates fast to compile. This is the standard Bevy dev-profile recommendation.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
