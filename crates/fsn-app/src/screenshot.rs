@@ -16,7 +16,10 @@ pub struct ScreenshotPlan {
     warmup: u32,
     frame: u32,
     requested: bool,
-    exit_at: Option<u32>,
+    /// Wall-clock seconds at which the screenshot was requested. We exit a fixed
+    /// duration later — time-based, not frame-based, because in a release build
+    /// frames fly by far faster than the async GPU readback + file write.
+    requested_at: Option<f32>,
 }
 
 impl ScreenshotPlan {
@@ -31,7 +34,7 @@ impl ScreenshotPlan {
                 .unwrap_or(90),
             frame: 0,
             requested: false,
-            exit_at: None,
+            requested_at: None,
         })
     }
 }
@@ -52,6 +55,7 @@ fn drive_screenshot(
     mut plan: ResMut<ScreenshotPlan>,
     mut commands: Commands,
     mut exit: MessageWriter<AppExit>,
+    time: Res<Time>,
 ) {
     plan.frame += 1;
 
@@ -62,12 +66,14 @@ fn drive_screenshot(
             .spawn(Screenshot::primary_window())
             .observe(save_to_disk(path));
         plan.requested = true;
-        plan.exit_at = Some(plan.frame + 30);
+        plan.requested_at = Some(time.elapsed_secs());
         info!("screenshot requested -> {}", plan.path);
     }
 
-    if let Some(at) = plan.exit_at {
-        if plan.frame >= at {
+    // Exit ~1.5s after requesting, giving the async readback + write time to
+    // finish regardless of frame rate.
+    if let Some(at) = plan.requested_at {
+        if time.elapsed_secs() - at > 1.5 {
             exit.write(AppExit::Success);
         }
     }

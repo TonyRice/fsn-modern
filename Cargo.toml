@@ -27,3 +27,9 @@ opt-level = 1
 
 [profile.dev.package."*"]
 opt-level = 3
+
+# Leaner, faster release binaries for distribution.
+[profile.release]
+lto = "thin"
+strip = true
+codegen-units = 1
