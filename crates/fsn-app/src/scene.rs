@@ -17,6 +17,20 @@ use crate::ui::SearchDirty;
 /// entities. Refined into proper LOD/aggregation later if needed.
 const MAX_VISIBLE_BLOCKS: usize = 4000;
 
+/// Only draw per-file name labels when a directory has at most this many files;
+/// beyond it the labels would overlap into unreadable soup (use hover instead).
+const LABEL_FILE_LIMIT: usize = 48;
+
+/// A world-anchored text label, projected to the screen and drawn by the egui
+/// overlay. `y_offset` lifts the label above the entity it names.
+#[derive(Component)]
+pub struct WorldLabel {
+    pub text: String,
+    pub y_offset: f32,
+    /// Directory labels are drawn a touch larger/brighter than file labels.
+    pub is_dir: bool,
+}
+
 /// Bevy resource wrapping the background [`Scanner`] worker.
 #[derive(Resource)]
 pub struct ScanBridge(pub Scanner);
@@ -231,13 +245,14 @@ fn build_scene(
     // --- File blocks (capped) ---
     let total = plan.blocks.len();
     let shown = total.min(MAX_VISIBLE_BLOCKS);
+    let label_files = shown <= LABEL_FILE_LIMIT;
     for (file, place) in node.files().zip(plan.blocks.iter()).take(shown) {
         let category = category_index(file.ext.as_deref());
         let mat = category_mats[category].clone();
         // `place.position` sits on the platform top; raise the unit cube so its
         // base rests there (the cube is centered on its origin), and scale it.
         let pos = to_vec3(place.position) + Vec3::new(0.0, place.height * 0.5, 0.0);
-        commands.spawn((
+        let mut block = commands.spawn((
             Mesh3d(shared.cube.clone()),
             MeshMaterial3d(mat),
             Transform::from_translation(pos).with_scale(Vec3::new(
@@ -254,6 +269,13 @@ fn build_scene(
                 category,
             },
         ));
+        if label_files {
+            block.insert(WorldLabel {
+                text: file.name.clone(),
+                y_offset: place.height * 0.5 + 0.5,
+                is_dir: false,
+            });
+        }
     }
     if total > shown {
         warn!(
@@ -275,6 +297,11 @@ fn build_scene(
                 )),
                 SceneEntity,
                 SubdirOf(dir.path.clone()),
+                WorldLabel {
+                    text: dir.name.clone(),
+                    y_offset: plan.platform_thickness * 0.5 + 1.2,
+                    is_dir: true,
+                },
             ))
             .observe(navigate_into_subdir);
 

@@ -8,7 +8,7 @@ use bevy::picking::events::{Out, Over, Pointer};
 use bevy::prelude::*;
 use bevy_egui::{egui, EguiContexts, EguiPlugin, EguiPrimaryContextPass};
 
-use crate::scene::{FileInfo, Nav, SceneMaterials};
+use crate::scene::{FileInfo, Nav, SceneMaterials, WorldLabel};
 use crate::themes::Themes;
 
 /// The current search text, plus whether it still needs applying to the scene.
@@ -44,7 +44,7 @@ impl Plugin for UiPlugin {
             .insert_resource(SearchState { query })
             .insert_resource(SearchDirty(dirty))
             .init_resource::<HoveredFile>()
-            .add_systems(EguiPrimaryContextPass, ui_panel)
+            .add_systems(EguiPrimaryContextPass, (ui_panel, draw_labels))
             .add_systems(Update, apply_search)
             .add_observer(on_hover_over)
             .add_observer(on_hover_out);
@@ -123,6 +123,56 @@ fn ui_panel(
             }
         });
 
+    Ok(())
+}
+
+/// Project each world-anchored label to the screen and paint it, fsn-style, so
+/// every platform and (when not too many) file shows its name.
+fn draw_labels(
+    mut contexts: EguiContexts,
+    camera: Query<(&Camera, &GlobalTransform)>,
+    labels: Query<(&GlobalTransform, &WorldLabel)>,
+) -> Result {
+    let Ok((cam, cam_tf)) = camera.single() else {
+        return Ok(());
+    };
+    let ctx = contexts.ctx_mut()?;
+    let ppp = ctx.pixels_per_point();
+    // Below the control window (Foreground), above the 3D render.
+    let painter = ctx.layer_painter(egui::LayerId::new(
+        egui::Order::Background,
+        egui::Id::new("fsn_labels"),
+    ));
+
+    for (gt, label) in &labels {
+        let world = gt.translation() + Vec3::Y * label.y_offset;
+        let Ok(vp) = cam.world_to_viewport(cam_tf, world) else {
+            continue; // behind the camera or off-screen
+        };
+        let pos = egui::pos2(vp.x / ppp, vp.y / ppp);
+        let font = egui::FontId::proportional(if label.is_dir { 14.0 } else { 11.0 });
+        let color = if label.is_dir {
+            egui::Color32::WHITE
+        } else {
+            egui::Color32::from_rgb(222, 226, 235)
+        };
+        // Dark outline so text stays readable over any theme/background.
+        for off in [
+            egui::vec2(-1.0, 0.0),
+            egui::vec2(1.0, 0.0),
+            egui::vec2(0.0, -1.0),
+            egui::vec2(0.0, 1.0),
+        ] {
+            painter.text(
+                pos + off,
+                egui::Align2::CENTER_BOTTOM,
+                &label.text,
+                font.clone(),
+                egui::Color32::from_black_alpha(210),
+            );
+        }
+        painter.text(pos, egui::Align2::CENTER_BOTTOM, &label.text, font, color);
+    }
     Ok(())
 }
 
