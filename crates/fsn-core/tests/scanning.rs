@@ -106,7 +106,7 @@ fn errors_when_path_is_a_file() {
 fn scanner_roundtrips_a_request() {
     let dir = fixture();
     let scanner = Scanner::new();
-    scanner.request(dir.path().to_path_buf(), 7);
+    scanner.request(dir.path().to_path_buf(), 7, 8, 1000);
 
     // Poll for up to ~2s for the async result.
     let deadline = Instant::now() + Duration::from_secs(2);
@@ -121,14 +121,19 @@ fn scanner_roundtrips_a_request() {
 
     let result = got.expect("scanner produced a result within 2s");
     assert_eq!(result.generation, 7);
-    let node = result.result.expect("scan succeeded");
-    assert_eq!(node.children.len(), 5);
+    let tree = result.result.expect("scan succeeded");
+    // Now a full subtree: 2 dirs + 3 files at the root, and the nested file
+    // shows up one level down rather than leaking into the root.
+    assert_eq!(tree.dirs.len(), 2);
+    assert_eq!(tree.files.len(), 3);
+    let alpha = tree.dirs.iter().find(|d| d.name == "alpha").unwrap();
+    assert!(alpha.files.iter().any(|f| f.name == "nested.txt"));
 }
 
 #[test]
 fn scanner_reports_error_for_bad_path() {
     let scanner = Scanner::new();
-    scanner.request(std::path::PathBuf::from("/no/such/fsn/path/here"), 1);
+    scanner.request(std::path::PathBuf::from("/no/such/fsn/path/here"), 1, 8, 1000);
 
     let deadline = Instant::now() + Duration::from_secs(2);
     loop {

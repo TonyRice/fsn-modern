@@ -2,6 +2,9 @@
 **/*.rs.bk
 Cargo.lock.orig
 
+# Personal, machine-specific build tweaks (e.g. a faster local linker).
+/.cargo/config.toml
+
 # OS cruft
 .DS_Store
 Thumbs.db

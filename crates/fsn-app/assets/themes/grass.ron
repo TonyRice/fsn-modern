@@ -1,0 +1,28 @@
+// Grass theme — the authentic SGI fsn "grass" landscape (see the 1992
+// app-defaults). Green ground under a light-blue sky, white directory
+// pedestals, pale-green branch connectors. Gouraud-shaded (lit), not flat.
+ThemeData(
+    name: "Grass SGI",
+    clear:    (0.427, 0.882, 1.000),
+    ground:   (0.137, 0.533, 0.137),
+    platform: (0.78, 0.80, 0.78),
+    // subdir = the current/root "you are here" highlight; fsn dirs are white.
+    subdir:   (1.00, 1.00, 1.00),
+    walkway:  (0.769, 0.878, 0.839),
+    grid:     (0.110, 0.431, 0.173),
+    dim:      (0.52, 0.58, 0.52),
+    categories: Categories(
+        code:    (0.15, 0.45, 0.85),
+        image:   (0.90, 0.45, 0.15),
+        doc:     (0.20, 0.60, 0.25),
+        archive: (0.85, 0.70, 0.15),
+        media:   (0.60, 0.30, 0.80),
+        other:   (0.45, 0.47, 0.50),
+    ),
+    unlit: false,
+    metallic: 0.0,
+    roughness: 0.9,
+    ambient: (0.85, 0.95, 0.85),
+    ambient_brightness: 350.0,
+    sun_illuminance: 10000.0,
+)

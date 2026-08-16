@@ -19,15 +19,24 @@ use fsn_core::Scanner;
 
 use camera::{orbit_camera, OrbitCam};
 use scene::{
-    apply_theme_env, autonav_system, intake_scans, key_nav, rebuild_scene, theme_input, AutoNav,
-    CurrentScene, GroundPlane, LayoutConfig, Nav, NavHistory, ScanBridge, SceneDirty, SceneMaterials,
-    SceneMeshes,
+    apply_theme_env, autonav_system, draw_floor_grid, intake_scans, key_nav, rebuild_scene,
+    request_tree, theme_input, AutoNav, CurrentScene, GroundPlane, LayoutConfig, Nav, NavHistory,
+    ScanBridge, SceneBounds, SceneDirty, SceneMaterials, SceneMeshes,
 };
-use themes::Themes;
+use themes::{ColorMode, ColorModeState, Themes};
 use ui::UiPlugin;
 
 fn main() {
     let root = resolve_root();
+
+    // Age coloring is the authentic fsn default under the Retro theme (index 2);
+    // the modern themes default to coloring by file type.
+    let themes = Themes::load_builtin();
+    let color_mode = if themes.current == 2 {
+        ColorMode::Age
+    } else {
+        ColorMode::Type
+    };
 
     let mut app = App::new();
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
@@ -44,9 +53,11 @@ fn main() {
         .insert_resource(NavHistory::default())
         .insert_resource(OrbitCam::default())
         .insert_resource(CurrentScene::default())
+        .insert_resource(SceneBounds::default())
         .insert_resource(SceneDirty::default())
         .insert_resource(SceneMaterials::default())
-        .insert_resource(Themes::load_builtin())
+        .insert_resource(ColorModeState(color_mode))
+        .insert_resource(themes)
         .insert_resource(Nav {
             current: root.clone(),
             generation: 0,
@@ -61,6 +72,7 @@ fn main() {
                 theme_input,
                 rebuild_scene,
                 apply_theme_env,
+                draw_floor_grid,
                 orbit_camera,
                 key_nav,
             ),
@@ -99,9 +111,9 @@ fn setup(
     // Ground plane. Tagged so its color follows the active theme; the initial
     // color is applied on the first frame by `apply_theme_env`.
     commands.spawn((
-        Mesh3d(meshes.add(Plane3d::default().mesh().size(400.0, 400.0))),
+        Mesh3d(meshes.add(Plane3d::default().mesh().size(4000.0, 4000.0))),
         MeshMaterial3d(materials.add(themes.current().ground_color())),
-        Transform::from_xyz(0.0, -0.001, 0.0),
+        Transform::from_xyz(0.0, -0.2, 0.0),
         GroundPlane,
     ));
 
@@ -131,8 +143,9 @@ fn setup(
     // Shared unit meshes reused by every platform/block/walkway.
     commands.insert_resource(SceneMeshes::new(&mut meshes));
 
-    // Start the background worker and request the root directory.
+    // Start the background worker and request the root subtree.
     let scanner = Scanner::new();
-    scanner.request(root.0.clone(), nav.generation);
-    commands.insert_resource(ScanBridge(scanner));
+    let bridge = ScanBridge(scanner);
+    request_tree(&bridge, root.0.clone(), nav.generation);
+    commands.insert_resource(bridge);
 }

@@ -5,18 +5,20 @@ use std::thread::{self, JoinHandle};
 
 use crossbeam_channel::{unbounded, Receiver, Sender, TryRecvError};
 
-use crate::model::DirNode;
-use crate::scan::scan_dir;
+use crate::tree::{scan_tree, FsTree};
 
-/// A request to scan one directory level.
+/// A request to scan a directory subtree for the TreeV view.
 ///
 /// `generation` is a monotonic tag chosen by the caller. Results echo it back
 /// so the consumer can discard scans it no longer cares about (the user
-/// navigated elsewhere before this finished).
+/// navigated elsewhere before this finished). `max_depth` and `dir_budget`
+/// bound how much of the tree is walked (see [`scan_tree`]).
 #[derive(Debug, Clone)]
 pub struct ScanRequest {
     pub path: PathBuf,
     pub generation: u64,
+    pub max_depth: usize,
+    pub dir_budget: usize,
 }
 
 /// The outcome of a [`ScanRequest`].
@@ -24,8 +26,8 @@ pub struct ScanRequest {
 pub struct ScanResult {
     pub path: PathBuf,
     pub generation: u64,
-    /// `Ok` with the directory contents, or `Err` with a human-readable reason.
-    pub result: Result<DirNode, String>,
+    /// `Ok` with the scanned subtree, or `Err` with a human-readable reason.
+    pub result: Result<FsTree, String>,
 }
 
 /// Owns a worker thread that scans directories off the caller's thread.
@@ -56,7 +58,8 @@ impl Scanner {
                         req = newer;
                     }
 
-                    let result = scan_dir(&req.path).map_err(|e| e.to_string());
+                    let result = scan_tree(&req.path, req.max_depth, req.dir_budget)
+                        .map_err(|e| e.to_string());
                     let msg = ScanResult {
                         path: req.path,
                         generation: req.generation,
@@ -77,13 +80,21 @@ impl Scanner {
         }
     }
 
-    /// Enqueue a directory for scanning. Never blocks.
-    pub fn request(&self, path: impl Into<PathBuf>, generation: u64) {
+    /// Enqueue a directory subtree for scanning. Never blocks.
+    pub fn request(
+        &self,
+        path: impl Into<PathBuf>,
+        generation: u64,
+        max_depth: usize,
+        dir_budget: usize,
+    ) {
         // Send only fails if the worker died; ignore — a dead worker will
         // simply produce no results, which the caller already tolerates.
         let _ = self.req_tx.send(ScanRequest {
             path: path.into(),
             generation,
+            max_depth,
+            dir_budget,
         });
     }
 

@@ -21,6 +21,9 @@ use std::f32::consts::PI;
 
 use fsn_core::DirNode;
 
+pub mod tree;
+pub use tree::{layout_tree, PlacedFile, PlacedNode, TreeLayout, TreeParams};
+
 /// Minimal 3D vector so this crate depends on no engine.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Vec3 {

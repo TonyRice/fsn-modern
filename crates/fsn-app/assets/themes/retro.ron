@@ -1,13 +1,17 @@
-// Retro theme — 1993 SGI fsn homage. Flat unlit materials, teal void,
-// saturated primary block colors.
+// Retro theme — 1993 SGI fsn homage, tuned to the Jurassic Park scene: a near
+// black sky over a dark red floor gridded in bright red, light-gray pedestals,
+// glowing cyan branch connectors, and saturated primary block colors. Flat
+// unlit materials for the era-correct look.
 ThemeData(
     name: "Retro SGI",
-    clear:    (0.02, 0.10, 0.12),
-    ground:   (0.03, 0.16, 0.18),
-    platform: (0.10, 0.34, 0.38),
-    subdir:   (0.12, 0.44, 0.48),
-    walkway:  (0.20, 0.55, 0.58),
-    dim:      (0.14, 0.34, 0.36),
+    clear:    (0.01, 0.01, 0.03),
+    ground:   (0.16, 0.02, 0.02),
+    platform: (0.72, 0.74, 0.76),
+    // Current/root pedestal highlight — fsn's near-white spotlightColor #fffee2.
+    subdir:   (1.00, 0.996, 0.886),
+    walkway:  (0.20, 0.95, 1.00),
+    grid:     (0.75, 0.10, 0.10),
+    dim:      (0.40, 0.40, 0.42),
     categories: Categories(
         code:    (0.20, 0.60, 1.00),
         image:   (1.00, 0.45, 0.10),

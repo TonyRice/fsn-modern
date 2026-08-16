@@ -22,7 +22,9 @@
 mod model;
 mod scan;
 mod scanner;
+mod tree;
 
 pub use model::{DirEntry, DirNode, Entry, FileEntry};
 pub use scan::scan_dir;
 pub use scanner::{ScanRequest, ScanResult, Scanner};
+pub use tree::{scan_tree, FsTree};
